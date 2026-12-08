@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ペット保険 生涯コスト＆トラップ防衛チェッカー</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>ペット医療費・ペット保険 生涯総コスト＆トラップ防衛チェッカー</h1>
+<p>70% / 50% / 免責・入院特化 / 自費積立 の4ルートを比較</p></header>
+<main>
+<section>
+<h2>条件入力 <span class="badge">参考目安（2026年12月時点）</span></h2>
+<p class="note">保険料はPS保険の公開年払値を参考目安として使用。診療費は動物病院により異なります。すべて手入力で上書きできます。</p>
+<form id="form" onsubmit="return false">
+<label>対象動物 <select id="f_species"><option value="small">小型犬（チワワ・トイプードル・ポメラニアン等）</option><option value="medium">中型犬（柴犬・フレンチブルドッグ・コーギー等）</option><option value="large">大型犬（ゴールデン・ラブラドール等）</option><option value="cat">猫（全猫種共通）</option></select></label>
+<label>ルートCの型 <select id="f_cMode"><option value="C1">免責5,000円/日型</option><option value="C2">入院・手術限定型（通院なし）</option></select></label>
+<label class="chk"><input id="f_waiting" type="checkbox"> 待機期間（病気30日/がん90日）を確認済み</label>
+<label class="chk"><input id="f_liability" type="checkbox"> 火災・自動車保険の個人賠償責任特約に加入済み</label>
+<div id="fields"></div>
+<button type="button" id="reset">設定をリセット</button>
+</form>
+</section>
+<section><h2>4ルート比較</h2><div id="routes"></div></section>
+<section><h2>高齢期の保険料上昇</h2><div id="senior"></div></section>
+<section><h2>トラップ警告</h2><div id="alerts"></div></section>
+<section><h2>契約前・更新前チェックリスト</h2>
+<button type="button" id="copy">1クリックでコピー</button> <span id="copyMsg"></span></section>
+</main>
+<footer>
+<p><strong>免責事項:</strong> 本ツールは一般的な試算であり、法的助言や個別の保険商品の推奨ではありません。保険料・補償条件・診療費は変更される場合があります。最終判断は各社の重要事項説明書・約款をご確認ください。</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

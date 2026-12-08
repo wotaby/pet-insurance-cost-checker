@@ -1,0 +1,28 @@
+const C = require('../app.js');
+const out = {};
+const base = {species:'small', startAge:0, years:10, visits:5, costVisit:8000, hospDays:0, surgCount:0, preventive:30000};
+let x = C.compare(base);
+out.T01 = {med:x.routes.A.totalMedical, prem:x.routes.A.totalPremium, ben:x.routes.A.totalBenefit, net:x.routes.A.netMedicalBurden, dNet:x.routes.D.netMedicalBurden, cheapest:x.cheapest, aDiff:x.routes.A.netMedicalBurden-x.routes.D.netMedicalBurden};
+x = C.compare(Object.assign({}, base, {hospDays:0.5, costHosp:20000, surgCount:1, costSurg:300000}));
+out.T02 = {med:x.routes.A.totalMedical, ben:x.routes.A.totalBenefit, net:x.routes.A.netMedicalBurden, saving:x.routes.D.netMedicalBurden-x.routes.A.netMedicalBurden};
+x = C.compare(Object.assign({}, base, {visits:10, costVisit:6500, cMode:'C1'}));
+out.T03 = {perVisit:x.routes.C.perVisitBenefit, ben:x.routes.C.totalBenefit, alert:x.alerts.some(a=>a.id==='zeroBenefit')};
+x = C.compare(Object.assign({}, base, {visits:12, costVisit:10000, cMode:'C2'}));
+out.T04 = {ben:x.routes.C.totalBenefit, perYearExtra:x.routes.C.extraVsNoInsurancePerYear, alert:x.alerts.some(a=>a.id==='blind90'), prem:x.routes.C.totalPremium};
+const p0 = C.compare(Object.assign({}, base, {preventive:0, liabilityRider:true}));
+x = C.compare(Object.assign({}, base, {preventive:45000, liabilityRider:true}));
+out.T05 = {benSame:p0.routes.A.totalBenefit===x.routes.A.totalBenefit, prevTotal:x.routes.A.totalPreventive, dPrev:x.routes.D.totalPreventive, grand:x.routes.A.grandTotalBurden-x.routes.A.netMedicalBurden, prevAlert:x.alerts.some(a=>a.id==='preventive'), liab:x.alerts.some(a=>a.id==='liability')};
+x = C.compare({species:'small', startAge:0, years:10, visits:0, costVisit:0, hospDays:0, costHosp:0, surgCount:0, costSurg:0, preventive:0});
+const s = JSON.stringify(x);
+out.T06 = {noNaN: s.indexOf('NaN')<0 && s.indexOf('null')<0, med:x.routes.A.totalMedical, ben:x.routes.A.totalBenefit, cheapest:x.cheapest, d:x.routes.D.netMedicalBurden};
+x = C.compare({species:'cat', startAge:5, years:16});  // T02 sanity (cat, mid-age)
+const catExp = [25090,25090,25090,29930,29930,29930,31720,31720,31720,35940,35940,35940,35940,35940,35940,35940];
+out.CAT5 = {prem:x.routes.A.totalPremium, expected:(()=>{let t=0;for(let a=5;a<21;a++){t+=C.T70.cat[a<=2?0:a<=5?1:a<=8?2:a<=11?3:4];}return t;})(), waiting:x.alerts.some(a=>a.id==='waiting')};
+x = C.compare({species:'bogus', years:99, startAge:-3});
+out.EDGE = {species:x.inputs.species, Y:x.norm.Y, age:x.norm.startAge};
+out.SENIOR = (()=>{const y=C.compare(base).senior; return {a:y.A, ratio:+y.ratioA.toFixed(3)};})();
+out.EST = C.compare({species:'medium'}).estimatedTables;
+const mem = {}; const st = {getItem:k=>(k in mem?mem[k]:null), setItem:(k,v)=>{mem[k]=v}, removeItem:k=>{delete mem[k]}};
+C.saveState(st, Object.assign({}, C.DEFAULTS, {visits:9}));
+out.T06b = {key:C.STORAGE_KEY, loaded:C.loadState(st).visits, reset:C.resetState(st).visits, cleared:!(C.STORAGE_KEY in mem)};
+console.log(JSON.stringify(out));

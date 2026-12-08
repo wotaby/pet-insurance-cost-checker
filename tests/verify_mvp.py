@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""BL-070 verify_mvp.py — static checks + node-driven calculation tests (T01-T06 + edge). Exit 0 on all pass."""
+import json, os, re, subprocess, sys
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+passed = failed = 0
+def check(name, cond, detail=""):
+    global passed, failed
+    if cond: passed += 1; print("PASS", name)
+    else: failed += 1; print("FAIL", name, detail)
+def read(p): return open(os.path.join(ROOT, p), encoding="utf-8").read()
+html, js = read("index.html"), read("app.js")
+for f in ("index.html", "style.css", "app.js", "tests/verify_mvp.py"):
+    check("file " + f, os.path.exists(os.path.join(ROOT, f)))
+check("S01 storage key", "pet_insurance_cost_checker_v1" in js)
+check("S02 reset button", 'id="reset"' in html)
+check("S03 badge text", "参考目安（2026年12月時点）" in html and "参考目安（2026年12月時点）" in js)
+check("S04 disclaimer", "免責事項" in html and "個別の保険商品の推奨ではありません" in html)
+check("S05 copy button", 'id="copy"' in html)
+check("S06 no external http/CDN", not re.search(r'(src|href)="https?://', html))
+check("S07 no ASP/affiliate links", not re.search(r"a8\.net|afb\.|amazon|rakuten|valuecommerce|moshimo", html + js.replace("hoken.rakuten", ""), re.I))
+check("S08 four species presets", all(v in html for v in ("small", "medium", "large", "cat")))
+res = subprocess.run(["node", os.path.join(ROOT, "tests", "harness.js")], capture_output=True, text=True)
+check("node harness runs", res.returncode == 0, res.stderr)
+d = json.loads(res.stdout) if res.returncode == 0 else {}
+t = d.get("T01", {})
+check("T01 med 400,000 / prem 297,060 / benefit 280,000 / net 417,060", (t.get("med"), t.get("prem"), t.get("ben"), t.get("net")) == (400000, 297060, 280000, 417060), t)
+check("T01 route D cheapest, A +17,060", t.get("cheapest") == "D" and t.get("aDiff") == 17060, t)
+t = d.get("T02", {})
+check("T02 med 800,000 / benefit 450,000 / net 647,060 / saving 152,940", (t.get("med"), t.get("ben"), t.get("net"), t.get("saving")) == (800000, 450000, 647060, 152940), t)
+t = d.get("T03", {})
+check("T03 deductible zero benefit + alert", t.get("perVisit") == 0 and t.get("ben") == 0 and t.get("alert") is True, t)
+t = d.get("T04", {})
+check("T04 hospital/surgery-only: benefit 0, 12,360/yr extra, blind-spot alert", t.get("ben") == 0 and t.get("perYearExtra") == 12360 and t.get("alert") is True and t.get("prem") == 123600, t)
+t = d.get("T05", {})
+check("T05 preventive excluded from benefit, 450,000 separate, alerts", t.get("benSame") is True and t.get("prevTotal") == 450000 and t.get("dPrev") == 450000 and t.get("grand") == 450000 and t.get("prevAlert") and t.get("liab"), t)
+t = d.get("T06", {})
+check("T06 zero inputs: no NaN, all 0, D cheapest", t.get("noNaN") is True and t.get("med") == 0 and t.get("ben") == 0 and t.get("cheapest") == "D" and t.get("d") == 0, t)
+t = d.get("CAT5", {})
+check("T02b cat start age 5 uses age-band table + waiting alert", t.get("prem") == t.get("expected") and t.get("waiting") is True, t)
+check("E01 invalid input normalised", d.get("EDGE") == {"species": "small", "Y": 16, "age": 0}, d.get("EDGE"))
+sn = d.get("SENIOR", {})
+check("E02 senior ratio 12y/0y = 41440/24430", sn.get("a") == [24430, 36720, 41440] and abs(sn.get("ratio", 0) - 1.696) < 0.001, sn)
+check("E03 estimated 50% tables flagged", d.get("EST") == ["medium50", "large50"], d.get("EST"))
+t = d.get("T06b", {})
+check("T06 localStorage save/restore/reset", t.get("key") == "pet_insurance_cost_checker_v1" and t.get("loaded") == 9 and t.get("reset") == 5 and t.get("cleared") is True, t)
+print("passed=%d failed=%d" % (passed, failed))
+sys.exit(0 if failed == 0 else 1)
